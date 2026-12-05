@@ -12,14 +12,16 @@ jobs:
       - name: Capacitor setup
         run: |
           mkdir www && cp index.html www/
+          mkdir assets && cp icon.png assets/icon-only.png
           npm init -y
-          npm i @capacitor/core @capacitor/cli @capacitor/android
-          npx cap init SubEditor com.jui.subeditor --web-dir www
+          npm i @capacitor/core @capacitor/cli @capacitor/android @capacitor/assets
+          npx cap init "Sub Holic" com.jui.subholic --web-dir www
           npx cap add android
+          npx capacitor-assets generate --android --iconBackgroundColor '#3b5bea'
       - name: Fullscreen and save bridge
         run: |
-          cat > android/app/src/main/java/com/jui/subeditor/MainActivity.java <<'EOF'
-          package com.jui.subeditor;
+          cat > android/app/src/main/java/com/jui/subholic/MainActivity.java <<'EOF'
+          package com.jui.subholic;
           import android.content.ContentValues;
           import android.os.Bundle;
           import android.provider.MediaStore;
@@ -55,7 +57,8 @@ jobs:
           npx cap sync android
       - name: Build
         run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk Sub-Holic.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: Sub-Holic
+          path: Sub-Holic.apk
