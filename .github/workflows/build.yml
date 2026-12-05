@@ -1,0 +1,61 @@
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Capacitor setup
+        run: |
+          mkdir www && cp index.html www/
+          npm init -y
+          npm i @capacitor/core @capacitor/cli @capacitor/android
+          npx cap init SubEditor com.jui.subeditor --web-dir www
+          npx cap add android
+      - name: Fullscreen and save bridge
+        run: |
+          cat > android/app/src/main/java/com/jui/subeditor/MainActivity.java <<'EOF'
+          package com.jui.subeditor;
+          import android.content.ContentValues;
+          import android.os.Bundle;
+          import android.provider.MediaStore;
+          import android.webkit.JavascriptInterface;
+          import androidx.core.view.WindowCompat;
+          import androidx.core.view.WindowInsetsCompat;
+          import androidx.core.view.WindowInsetsControllerCompat;
+          import com.getcapacitor.BridgeActivity;
+          public class MainActivity extends BridgeActivity {
+            @Override
+            public void onCreate(Bundle b) {
+              super.onCreate(b);
+              WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+              WindowInsetsControllerCompat c = new WindowInsetsControllerCompat(getWindow(), getWindow().getDecorView());
+              c.hide(WindowInsetsCompat.Type.systemBars());
+              c.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+              getBridge().getWebView().addJavascriptInterface(this, "Android");
+            }
+            @JavascriptInterface
+            public void saveSrt(String name, String text) {
+              try {
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.Downloads.DISPLAY_NAME, name);
+                v.put(MediaStore.Downloads.MIME_TYPE, "application/x-subrip");
+                android.net.Uri u = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                try (java.io.OutputStream o = getContentResolver().openOutputStream(u)) {
+                  o.write(text.getBytes("UTF-8"));
+                }
+              } catch (Exception e) {}
+            }
+          }
+          EOF
+          npx cap sync android
+      - name: Build
+        run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
