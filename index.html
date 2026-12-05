@@ -13,7 +13,9 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hind Siliguri",system-ui,sans-serif}
 main{max-width:760px;margin:0 auto;padding:14px}
 h1{font-size:22px;margin:4px 0 12px}
-.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.bar{display:flex;gap:4px;flex-wrap:nowrap;align-items:center;margin-bottom:8px;overflow-x:auto}
+.bar button,.bar .btn{font-size:12px;padding:5px 8px;white-space:nowrap;flex:none;border-radius:6px}
+#msg{display:block;margin-bottom:8px}
 button,.btn{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:8px 14px;cursor:pointer}
 .pri{background:var(--acc);color:var(--accink);border-color:var(--acc);font-weight:600}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -29,7 +31,6 @@ input[readonly]{opacity:.55;cursor:not-allowed}
 </head>
 <body>
 <main>
-<h1>সাব এডিটর</h1>
 <div class="bar">
   <label class="btn pri" for="f">SRT ফাইল দিন</label>
   <input id="f" type="file" accept=".srt,.txt" hidden>
@@ -37,8 +38,8 @@ input[readonly]{opacity:.55;cursor:not-allowed}
   <button id="cp" hidden>কপি করুন</button>
   <button id="lk">🔒 টাইমিং লক: চালু</button>
   <button id="th" style="margin-left:auto">থিম: অটো</button>
-  <small id="msg"></small>
-</div>
+  </div>
+<small id="msg"></small>
 <div id="ls"><p class="empty">একটি .srt ফাইল দিন, তারপর লাইনগুলো এডিট করুন।</p></div>
 </main>
 <script>
@@ -81,6 +82,7 @@ $('f').onchange=async e=>{
 };
 
 $('dl').onclick=async()=>{
+  if(window.Android&&Android.saveSrt){Android.saveSrt(fname+'.srt',toSrt());$('msg').textContent='সেভ হয়েছে: '+fname+'.srt (Downloads)';return}
   if(window.showSaveFilePicker){try{const h=await showSaveFilePicker({suggestedName:fname+'.srt',types:[{description:'Subtitle',accept:{'text/plain':['.srt']}}]});const w=await h.createWritable();await w.write(toSrt());await w.close();$('msg').textContent='.srt সেভ হয়েছে।';return}catch(err){if(err&&err.name==='AbortError'){$('msg').textContent='বাতিল হয়েছে।';return}}}
   let d=null;try{d=await claude.use('downloads')}catch{}
   if(d){try{await d.save({filename:fname+'.txt',data:toSrt()});$('msg').textContent='সেভ হয়েছে: '+fname+'.txt (ডাউনলোড ফোল্ডারে দেখুন)। নাম বদলে .srt করে নিন।';return}catch(err){if(err&&err.code==='declined'){$('msg').textContent='বাতিল হয়েছে।';return}}}
