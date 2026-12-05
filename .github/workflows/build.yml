@@ -38,6 +38,7 @@ jobs:
           import android.content.ContentValues;
           import android.os.Bundle;
           import android.provider.MediaStore;
+          import android.view.WindowManager;
           import android.webkit.JavascriptInterface;
           import androidx.core.view.WindowCompat;
           import androidx.core.view.WindowInsetsCompat;
@@ -47,11 +48,22 @@ jobs:
             @Override
             public void onCreate(Bundle b) {
               super.onCreate(b);
+              getBridge().getWebView().addJavascriptInterface(this, "Android");
+              if (android.os.Build.VERSION.SDK_INT >= 28) {
+                getWindow().getAttributes().layoutInDisplayCutoutMode =
+                  WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+              }
+            }
+            @Override
+            public void onWindowFocusChanged(boolean hasFocus) {
+              super.onWindowFocusChanged(hasFocus);
+              if (hasFocus) hideBars();
+            }
+            private void hideBars() {
               WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
-              WindowInsetsControllerCompat c = new WindowInsetsControllerCompat(getWindow(), getWindow().getDecorView());
+              WindowInsetsControllerCompat c = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
               c.hide(WindowInsetsCompat.Type.systemBars());
               c.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-              getBridge().getWebView().addJavascriptInterface(this, "Android");
             }
             @JavascriptInterface
             public void saveSrt(String name, String text) {
